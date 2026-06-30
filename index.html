@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ejecutando Test: Ingeniería Eléctrica</title>
+    <style>
+        body { font-family: 'Consolas', 'Monaco', monospace; background-color: #121212; color: #e0e0e0; padding: 20px; }
+        .terminal { max-width: 900px; margin: auto; background: #1e1e1e; border: 1px solid #333; padding: 20px; border-radius: 5px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .pregunta-titulo { color: #f1c40f; margin-bottom: 15px; font-weight: bold; }
+        .opcion { display: block; background: #2c3e50; border: 1px solid #34495e; color: white; padding: 10px; margin: 8px 0; cursor: pointer; text-align: left; width: 100%; border-radius: 4px; }
+        .opcion:hover:not(:disabled) { background: #34495e; }
+        .img-container { text-align: center; margin: 15px 0; background: #000; padding: 10px; border-radius: 5px; }
+        .img-container img { max-width: 100%; height: auto; border: 1px solid #444; }
+        .feedback { font-weight: bold; margin-top: 15px; padding: 10px; border-radius: 4px; }
+        .success { color: #2ecc71; border: 1px solid #2ecc71; }
+        .error { color: #e74c3c; border: 1px solid #e74c3c; }
+        .stats { border-top: 2px solid #333; margin-top: 30px; padding-top: 15px; color: #3498db; }
+        #btn-next { background: #27ae60; color: white; border: none; padding: 10px 20px; cursor: pointer; margin-top: 15px; display: none; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="terminal">
+    <div id="game-container">
+        <div id="pregunta-container">
+            <div id="texto-pregunta" class="pregunta-titulo"> Cargando preguntas... </div>
+            <div id="imagen-pregunta" class="img-container" style="display:none"></div>
+            <div id="opciones-container"></div>
+            <div id="feedback" class="feedback" style="display:none"></div>
+            <button id="btn-next">Siguiente Pregunta</button>
+        </div>
+    </div>
+    <div id="final-results" class="stats" style="display:none"></div>
+</div>
+
+<script>
+// COPIA FIEL DE TU LISTA DE PREGUNTAS
+const preguntas = [
+    {
+        "pregunta": "(Pag19)Límite de desviación y movimiento angular en condiciones de emergencia para el diseño de las máquinas eléctricas del buque, según UNE-IEC 60092-101, es:",
+        "respuestas": ["±15º", "±22º30′", "±10º"],
+        "correcta": "±22º30′"
+    },
+    {
+        "pregunta": "(Pag19)Límite de desviación y movimiento angular en situacion general para el diseño de las máquinas eléctricas del buque, según UNE-IEC 60092-101, es:",
+        "respuestas": ["±15º", "±22º30′", "±10º"],
+        "correcta": "±15º"
+    },
+    {
+        "pregunta": "(Pag19)Límite de desviación alrededor del eje transversal y movimiento angular en condiciones de emergencia para el diseño de las máquinas eléctricas del buque, según UNE-IEC 60092-101, es:",
+        "respuestas": ["±15º", "±22º30′", "±10º"],
+        "correcta": "±10º"
+    },
+    {
+        "pregunta": "(Pag26)El parámetro de diseño de humedad relativa para el material de control e instrumentación hasta 45ºC según UNE-IEC 60092-101 es:",
+        "respuestas": ["95%", "70%", "60%"],
+        "correcta": "95%"
+    },
+    {
+        "pregunta": "(Pag26)El parámetro de diseño de humedad relativa para el material de control e instrumentación superior a 45ºC según UNE-IEC 60092-101 es:",
+        "respuestas": ["95%", "70%", "60%"],
+        "correcta": "70%"
+    },
+    {
+        "pregunta": "(Pag30)Para una caja de conexionado en el Puente de Navegación que grado mínimo de protección es necesario según UNE 21-135-93/201:",
+        "respuestas": ["IP 55", "IP 34", "IP 20"],
+        "correcta": "IP 20"
+    },
+    {
+        "pregunta": "(Pag30)Para habilitación y camaras de control secas,donde pueda existir peligro de contacto con piezas bajo tensión, que grado mínimo de protección es necesario según UNE 21-135-93/201:",
+        "respuestas": ["IP 10", "IP 22", "IP 20"],
+        "correcta": "IP 20"
+    },
+    {
+        "pregunta": "(Pag30)Para locales de control(puente),camaras de maquinas y calderas sobre piso,locales de equipos de gobierno,locales de maquinas frigoríficas y de emergencia,reposterias,gambuzas o almacenes de viveres;donde pueda existir peligro de goteo y/o daños mecanicos moderados, que grado mínimo de protección es necesario según UNE 21-135-93/201:",
+        "respuestas": ["IP20%", "IP22", "IP34"],
+        "correcta": "IP22"
+    },
+    {
+        "pregunta": "(Pag30)Para baños/duchas,cámaras de maquinas y calderas bajo el piso,locales cerrados separadoes de combustible o aceita;donde pueda existir peligro aumentado de penetración de liquidos y/o daños mecanicos, que grado mínimo de protección es necesario según UNE 21-135-93/201:",
+        "respuestas": ["IP 34", "IP 44", "IP 55"],
+        "correcta": "IP 34"
+    },
+    {
+        "pregunta": "(Pag30)Para camara de bombas de lastre,locales refrigerados,cocinas y lavandería;donde pueda existir peligro aumentado de penetracion de liquidos y daños mecánicos, que grado mínimo de protección es necesario según UNE 21-135-93/201:",
+        "respuestas": ["IP 22", "IP 34", "IP 44"],
+        "correcta": "IP 44"
+    },
+    {
+        "pregunta": "(Pag30)Para túneles de ejes o tuberias y bodegas de carga general;donde pueda existir peligro de proyección de liquidos,polvo,daños mecanicos serios y gases o vapores agresivos, que grado mínimo de protección es necesario según UNE 21-135-93/201:",
+        "respuestas": ["IP 55", "IP 56", "IP 60"],
+        "correcta": "IP 55"
+    },
+    {
+        "pregunta": "(Pag30)Para cubiertas exteriores,donde pueda existir peligro de cantidades masivas de líquido, que grado mínimo de protección es necesario según UNE 21-135-93/201:",
+        "respuestas": ["IP 55", "IP 56", "IP 60"],
+        "correcta": "IP 56"
+    },
+    {
+        "pregunta": "(Pag47)Los parámetros técnicos de referencia para valorar la calidad del suministro eléctrico son:",
+        "respuestas": ["Frecuencia, amplitud, forma y simetría de onda de tensión", "Frecuencia, armóniocs y ausencia de huecos", "Frecuencia, fdp y armónicos"],
+        "correcta": "Frecuencia, amplitud, forma y simetría de onda de tensión"
+    },
+    {
+        "pregunta": "(Pag48)La figura muestra un ejemplo de",
+        "respuestas": ["Variación cíclica de la tensión", "Flicker", "Transitorios de tensión"],
+        "correcta": "Variación cíclica de la tensión",
+        "imagen": "/Users/berniposada/Documents/test_electricos/1.png"
+    },
+    {
+        "pregunta": "(Pag48)La figura muestra un ejemplo de",
+        "respuestas": ["Variación cíclica de la tensión", "Huecos e interrupciones cortas", "Sobretensión temporal a frecuancia industrial"],
+        "correcta": "Huecos e interrupciones cortas",
+        "imagen": "/Users/berniposada/Documents/test_electricos/3.png"
+    },
+    {
+        "pregunta": "(Pag48)La figura muestra un ejemplo de",
+        "respuestas": ["Variación rápida de tensión y transitorios", "Microcorte", "Variación cíclica de la tensión"],
+        "correcta": "Variación rápida de tensión y transitorios",
+        "imagen": "/Users/berniposada/Documents/test_electricos/2.png"
+    },
+    {
+        "pregunta": "(Pag50)Se define “tolerancia del desequilibrio de la tensión:",
+        "respuestas": ["La diferencia máxima entre el valor de la tensión y su valor nominal en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas", "Desviación periódica de la tensión nominal (diferencia entre valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas", "La diferencia entre la tensión más elevada y la tensión menor entre fases"],
+        "correcta": "La diferencia entre la tensión más elevada y la tensión menor entre fases"
+    },
+    {
+        "pregunta": "(Pag50)Se define “tolerancia de la tensión:",
+        "respuestas": ["La diferencia máxima entre el valor de la tensión y su valor nominal en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas", "Desviación periódica de la tensión nominal (diferencia entre valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas", "La diferencia entre la tensión más elevada y la tensión menor entre fases"],
+        "correcta": "La diferencia máxima entre el valor de la tensión y su valor nominal en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas"
+    },
+    {
+        "pregunta": "(Pag50)Se define “Desviación en la variación cíclica de la tensión:",
+        "respuestas": ["La diferencia máxima entre el valor de la tensión y su valor nominal en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas", "Desviación periódica de la tensión nominal (diferencia entre valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas", "La diferencia entre la tensión más elevada y la tensión menor entre fases"],
+        "correcta": "Desviación periódica de la tensión nominal (diferencia entre valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas"
+    },
+    {
+        "pregunta": "(Pag50)Se define “Tensión transitoria:",
+        "respuestas": ["La diferencia máxima entre el valor de la tensión y su valor nominal en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas", "Desviación periódica de la tensión nominal (diferencia entre valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas", "Variación súbita de la tensión que sale de los límites de tolerancia de la tensión nominal,vuelve a valores incluidos en esos límites y se mantiene con un tiempo de recuperación tras el inicio de la perturbación"],
+        "correcta": "Variación súbita de la tensión que sale de los límites de tolerancia de la tensión nominal,vuelve a valores incluidos en esos límites y se mantiene con un tiempo de recuperación tras el inicio de la perturbación"
+    },
+    {
+        "pregunta": "(Pag50)Se define “Tiempo de recuperacion de tensión transitoria:",
+        "respuestas": ["Tiempo que transcurre entre la superación de la tolerancia nominal y el retorno y mantenimiento de la tensión en los límites normales", "Intervalo entre la activación de una protección y el restablecimiento del suministro eléctrico", "Tiempo durante el cual la tensión permanece constante tras una caída momentánea"],
+        "correcta": "Tiempo que transcurre entre la superación de la tolerancia nominal y el retorno y mantenimiento de la tensión en los límites normales"
+    },
+    {
+        "pregunta": "(Pag50)La tolerancia de tensión permanente, según UNE-IEC 60092-101, permitida:",
+        "respuestas": ["+6% al -10%", "+10% al -10%", "+5% al -5%"],
+        "correcta": "+6% al -10%"
+    },
+    {
+        "pregunta": "(Pag50)La tolerancia de tensión desequilibrada, según UNE-IEC 60092-101, permitida:",
+        "respuestas": ["+6% al -10%", "7%", "3%"],
+        "correcta": "7%"
+    },
+    {
+        "pregunta": "(Pag50)El desequilibrio de la tensión entre fases, según UNE-IEC 60092-101, permitido:",
+        "respuestas": ["1%", "3%", "2%"],
+        "correcta": "3%"
+    },
+    {
+        "pregunta": "(Pag50)La desviación de la variación cíclica de la tensión, según UNE-IEC 60092-101, permitida:",
+        "respuestas": ["1%", "3%", "2%"],
+        "correcta": "2%"
+    },
+    {
+        "pregunta": "(Pag50)Los transitorios de tensión, según UNE-IEC 60092-101, permitidos:",
+        "respuestas": ["+6% al -10%", "+20% al -20%", "+15% al -15%"],
+        "correcta": "+20% al -20%"
+    },
+    {
+        "pregunta": "(Pag50)El tiempo de recuperación de los transitorios de tensión, según UNE-IEC 60092-101, permitido:",
+        "respuestas": ["1,5s", "3s", "1s"],
+        "correcta": "1,5s"
+    },
+    {
+        "pregunta": "(Pag51)Se define la tolerancia de la frecuencia:",
+        "respuestas": ["La diferencia máxima entre el valor de la frecuencia y su valor nominal en condiciones normales de utilización", "La diferencia máxima entre el valor de la frecuencia y su valor en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas.", "Desviación periódica de la frecuencia nominal (valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas."],
+        "correcta": "La diferencia máxima entre el valor de la frecuencia y su valor en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas."
+    },
+    {
+        "pregunta": "(Pag51)Se define “variación cíclica de la frecuencia”:",
+        "respuestas": ["La diferencia máxima entre el valor de la frecuencia y su valor nominal en condiciones normales de utilización, excluyendo las variaciones de tensiones y transitorias", "Desviación periódica de la frecuencia nominal (valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas.", "La diferencia de la frecuencia más elevada y la frecuencia menor entre fases"],
+        "correcta": "Desviación periódica de la frecuencia nominal (valores eficaces máximo a mínimo), que está provocada por cargas regulares y repetidas."
+    },
+    {
+        "pregunta": "(Pag51)Se define Frecuancia transitoria:",
+        "respuestas": ["La diferencia máxima entre el valor de la tensión y su valor nominal en condiciones normales de utilización, excluyendo las variaciones de tensiones transitorias y cíclicas", "Variación súbita de la tensión que sale de los límites de tolerancia de la tensión nominal,vuelve a valores incluidos en esos límites y se mantiene con un tiempo de recuperación tras el inicio de la perturbación", "Variación súbita de la frecuencia que sale de los límites de tolerancia de la tensión nominal,vuelve a valores incluidos en esos límites y se mantiene con un tiempo de recuperación tras el inicio de la perturbación"],
+        "correcta": "Variación súbita de la frecuencia que sale de los límites de tolerancia de la tensión nominal,vuelve a valores incluidos en esos límites y se mantiene con un tiempo de recuperación tras el inicio de la perturbación"
+    },
+    {
+        "pregunta": "(Pag51)Se define “Tiempo de recuperacion de frecuancia transitoria:",
+        "respuestas": ["Tiempo que transcurre entre la superación de la tolerancia nominal y el retorno y mantenimiento de la tensión en los límites normales", "Tiempo que transcurre entre la superación de la tolerancia nominal y el retorno y mantenimiento de la frecuencia en los límites normales", "Tiempo durante el cual la tensión permanece constante tras una caída momentánea"],
+        "correcta": "Tiempo que transcurre entre la superación de la tolerancia nominal y el retorno y mantenimiento de la frecuencia en los límites normales"
+    },
+    {
+        "pregunta": "(Pag53)El DAT oTHD es:",
+        "respuestas": ["Una medida del contenido armónico total de una señal", "Una medida del defecto de amplitud de la tensión", "Una medida del defecto en amplitud de la corriente"],
+        "correcta": "Una medida del contenido armónico total de una señal"
+    },
+    {
+        "pregunta": "(Pag54)Las cargas trifásicas conectadas en triángulo :",
+        "respuestas": ["Tienen un espectro en componentes armónicas de rango impar: 3,5,7,9, etc.", "Tienen un espectro en componentes armónicas de rango par: 2,4,6,8, etc.", "Tienen un espectro en componentes armónicas de rango impar: 5,7,9, etc."],
+        "correcta": "Tienen un espectro en componentes armónicas de rango impar: 5,7,9, etc."
+    },
+    {
+        "pregunta": "(Pag54)Las cargas no lineales monofásicas:",
+        "respuestas": ["Tienen un espectro en componentes armónicas de rango impar: 3,5,7,9, etc.", "Tienen un espectro en componentes armónicas de rango impar: 5,7,9, etc.", "Tienen un espectro en componentes armónicas de rango par: 2,4,6,8, etc."],
+        "correcta": "Tienen un espectro en componentes armónicas de rango impar: 3,5,7,9, etc."
+    },
+    {
+        "pregunta": "(Pag54)Que armonicos no sulen estudiarse en entornos industriales porque se anulan debido a la simetría de la señal alterna y solo se tienen en cuenta en presencia de una componente continua",
+        "respuestas": ["Los de rango impar: 3,5,7,9, etc.", "Los de rango par: 2,4,6,8, etc.", "Los rango impar: 5,7,9, etc."],
+        "correcta": "Los de rango par: 2,4,6,8, etc."
+    },
+    {
+        "pregunta": "(Pag141)En un buque con servotimón, el Kn será:",
+        "respuestas": ["1", "0.125", "0.5"],
+        "correcta": "0.5"
+    },
+    {
+        "pregunta": "(Pag141)En un buque con servotimón, el Ksr será:",
+        "respuestas": ["0.5", "0.25", "0.125"],
+        "correcta": "0.25"
+    },
+    {
+        "pregunta": "(Pag143)En un buque con gruas, cabrestantes o maquinillas, el Kn será:",
+        "respuestas": ["1", "0.125", "0.5"],
+        "correcta": "1"
+    },
+    {
+        "pregunta": "(Pag236)Los alternadores tipo Brushless, consta de dos alternadores heteropolares:",
+        "respuestas": ["Uno de inducido fijo en inductor móvil y otro fijo e inducido móvil, cuya salida se rectifica a continua y su corriente ajusta la corriente de campo principal.", "Uno de inductor fijo e inducido móvil y otro de inductor móvil e inducido fijo cuya salida se rectifica a continua y su corriente ajusta la corriente de campo principal.", "Igual que el caso anterior pero frecuentemente se le añade imanes permanentes al rotor que la excitación sea independiente de cualquier fuerza externa."],
+        "correcta": "Uno de inducido fijo en inductor móvil y otro fijo e inducido móvil, cuya salida se rectifica a continua y su corriente ajusta la corriente de campo principal."
+    },
+    {
+        "pregunta": "(Pag250)Para el arranque de los alternadores tipo Brushless",
+        "respuestas": ["No es necesario ya que el movimiento de la máquina motriz genera en el rotor campo magnético necesario para excitar el generador principal.", "Se dispone de una batería con cortocircuito rectificador.", "Se dispone de una batería o de una excitatriz con imanes permanentes."],
+        "correcta": "Se dispone de una batería o de una excitatriz con imanes permanentes."
+    },
+    {
+        "pregunta": "(Pag253)En el caso de un alternador de dos pares de polos y una velocidad de giro de 3000rpm:",
+        "respuestas": ["La frecuencia de la tensión de salida sería de 100 Hz.", "Es imposible esta circunstancia.", "La frecuencia de salida es de 200 Hz."],
+        "correcta": "La frecuencia de la tensión de salida sería de 100 Hz."
+    },
+    {
+        "pregunta": "(Pag258)Para una instalación con un consumo de corriente constante, pero cos𝜑 variable:",
+        "respuestas": ["Cuando aumenta fdp aumenta la caída de tensión.", "Cuando disminuye el fdp aumenta la caída de tensión.", "La tensión en carga puede ser superior a la de vacío cuando se alimenta una carga resistiva."],
+        "correcta": "Cuando disminuye el fdp aumenta la caída de tensión."
+    },
+    {
+        "pregunta": "(Pag258)Para una instalación con un consumo de corriente constante, pero cos𝜑 variable:",
+        "respuestas": ["La tensión en carga puede ser superior a la de vacío cuando se alimenta una carga capacitiva.", "Cuando disminuye el fdp aumenta la caída de tensión.", "Ambas son correctas"],
+        "correcta": "Ambas son correctas"
+    },
+    {
+        "pregunta": "(Pag258)Para una instalación con un consumo de corriente variable, pero cos𝜑 constante:",
+        "respuestas": ["La caída de tensión crece con la intensidad suministrada", "Con cargas capacitiva la tensión en carga puede aumentar con la corriente suministrada", "Ambas son correctas"],
+        "correcta": "Ambas son correctas"
+    },
+    {
+        "pregunta": "(Pag258)El cos𝜑 de la placa de un alternador indica como mínimo fdp necesario en la instalación para mantener:",
+        "respuestas": ["La tensión en bornas del alternador cuando se consuma la intensidad nominal.", "La tensión en carga por fase cuando se produce una intensidad un 20% superior a la nominal.", "Ambas son correctas"],
+        "correcta": "La tensión en bornas del alternador cuando se consuma la intensidad nominal."
+    },
+    {
+        "pregunta": "(Pag263)Si se adiciona a la instalación cargas en atraso:",
+        "respuestas": ["La tensión en bornas del alternador decrece significativamente.", "La tensión en bornas del alternador decrece ligeramente.", "La tensión en bornas del alternador decrece ligeramente sólo si se mantiene fdp de la instalación constante."],
+        "correcta": "La tensión en bornas del alternador decrece significativamente."
+    },
+    {
+        "pregunta": "(Pag263)Si se adiciona a la instalación cargas con potencia reactiva inductiva:",
+        "respuestas": ["La tensión en bornas del alternador decrece significativamente.", "La tensión en bornas del alternador decrece ligeramente.", "La tensión en bornas del alternador se incrementará"],
+        "correcta": "La tensión en bornas del alternador decrece significativamente."
+    },
+    {
+        "pregunta": "(Pag263)Si se adiciona a la instalación cargas de factor de potencia unitario:",
+        "respuestas": ["La tensión en bornas del alternador decrece significativamente.", "La tensión en bornas del alternador decrece ligeramente.", "La tensión en bornas del alternador se incrementará"],
+        "correcta": "La tensión en bornas del alternador decrece ligeramente."
+    },
+    {
+        "pregunta": "(Pag263)Si se adiciona a la instalación cargas no reactivas:",
+        "respuestas": ["La tensión en bornas del alternador decrece significativamente.", "La tensión en bornas del alternador decrece ligeramente.", "La tensión en bornas del alternador se incrementará"],
+        "correcta": "La tensión en bornas del alternador decrece ligeramente."
+    },
+    {
+        "pregunta": "(Pag263)Si se adiciona a la instalación cargas de factor de potencia en adelanto:",
+        "respuestas": ["La tensión en bornas del alternador decrece significativamente.", "La tensión en bornas del alternador decrece ligeramente.", "La tensión en bornas del alternador se incrementará"],
+        "correcta": "La tensión en bornas del alternador se incrementará"
+    },
+    {
+        "pregunta": "(Pag263)Si se adiciona a la instalación cargas con potencia reactiva capacitiva:",
+        "respuestas": ["La tensión en bornas del alternador decrece significativamente.", "La tensión en bornas del alternador decrece ligeramente.", "La tensión en bornas del alternador se incrementará"],
+        "correcta": "La tensión en bornas del alternador se incrementará"
+    },
+    {
+        "pregunta": "(Pag267)La frecuencia depende:",
+        "respuestas": ["De la velocidad de la máquina motriz", "De la carga conectada a él", "De la corriente de excitación"],
+        "correcta": "De la velocidad de la máquina motriz"
+    },
+    {
+        "pregunta": "(Pag267)El f.d.p del alternador es:",
+        "respuestas": ["El f.d.p de la carga", "0.5 inductivo", "1"],
+        "correcta": "El f.d.p de la carga"
+    },
+    {
+        "pregunta": "(Pag267)La tensión de salida depende de:",
+        "respuestas": ["De la corriente de excitación y de inducida, del fdp de la carga y de la velocidad de giro", "De la corriente de excitación y de inducida", "De la corriente de excitación y de inducida del fdp"],
+        "correcta": "De la corriente de excitación y de inducida, del fdp de la carga y de la velocidad de giro"
+    },
+    {
+        "pregunta": "(Pag267)Si se desea conservar constante el valor del voltaje que se suministra a la carga, aunque sí varíe ¿Cómo se puede corregir las variaciones de voltaje en bornas del alternador?",
+        "respuestas": ["Aumentando la resistencia de la excitatriz, con la cual disminuirá tanto la corriente de excitación como el flujo magnético, y en consecuencia disminuye la caída de tensión y aumenta la tensión en bornas.", "Aumentando la resistencia de la excitatriz, con la cual aumentará tanto la corriente de excitación como el flujo magnético, y en consecuencia la tensión en bornas.", "Aumentando la excitación, con la cual aumentará el flujo magnético y en consecuencia la tensión en bornas."],
+        "correcta": "Aumentando la excitación, con la cual aumentará el flujo magnético y en consecuencia la tensión en bornas."
+    },
+    {
+        "pregunta": "(Pag267)Si se desea conservar constante el valor de la frecuencia que se suministra a la carga ¿Cómo se puede conseguir?",
+        "respuestas": ["Variando el voltaje de salida del alternador", "Se produce una variación de la velocidad con regulador de velocidad actuando en la potencia de la maquina motriz", "Añadiendo un condensador en paralelo con la carga"],
+        "correcta": "Se produce una variación de la velocidad con regulador de velocidad actuando en la potencia de la maquina motriz"
+    },
+    {
+        "pregunta": "(Pag268)Que afirmación es correcta:",
+        "respuestas": ["La mayoria de los motores primarios tienen una caída de velocidad SD entre el 2% y el 4%", "Los sistemas de gobierno suelen tener un punto de fijación de la velocidad de giro en vacío para asi poder compensar la caída hasta el punto de trabajo nominal", "Ambas son correctas"],
+        "correcta": "Ambas son correctas"
+    },
+    {
+        "pregunta": "(Pag276)Considerando un voltaje de fase y una corriente de inducido dadas. ¿Cómo varía la corriente de campo por fase con cargas inductivas y capacitivas?",
+        "respuestas": ["No inlfuye en la corriente, pero si se requiere mayor tensión en carga por fase para un fdp en atraso que para un fdp en adelanto.", "Se requiere una menor corriente de campo para un fdp en atraso que para un fdp en adelanto.", "Se requieren una mayor corriente de campo para un fdp en atraso que para un fdp en adelanto."],
+        "correcta": "Se requieren una mayor corriente de campo para un fdp en atraso que para un fdp en adelanto."
+    },
+    {
+        "pregunta": "(Pag277)Para las condiciones de puesta en paralelo, en el generador de aproximación:",
+        "respuestas": ["El voltaje, las secuencias de fases y la frecuencia deben ser iguales y el ángulo de fase de una misma fase debe ser igual.", "El voltaje y la secuencia de fases iguales. El ángulo de fase de una misma fase debe ser igual y la frecuencia del nuevo generador un poco superior a la frecuencia del sistema.", "El voltaje y la secuencia de fases iguales. El ángulo de fase de una misma fase debe ser igual y la frecuencia del nuevo generador un poco menor que la frecuencia del sistema."],
+        "correcta": "El voltaje y la secuencia de fases iguales. El ángulo de fase de una misma fase debe ser igual y la frecuencia del nuevo generador un poco superior a la frecuencia del sistema."
+    },
+    {
+        "pregunta": "(Pag278)En relación con la puesta en paralelo de un nuevo generador y su frecuencia:",
+        "respuestas": ["Debe ser ligeramente mayor que la frecuencia del sistema de operación.", "Debe ser estrictamente la frecuencia del sistema de operación.", "Debe ser ligeramente menor que la frecuencia del sistema de operación."],
+        "correcta": "Debe ser ligeramente mayor que la frecuencia del sistema de operación."
+    },
+    {
+        "pregunta": "(Pag279/280)El sincronoscopio, entre dos sistemas, verifica:",
+        "respuestas": ["La secuencia de fases del generador de aproximación con el sistema en funcionamiento.", "La magnitud y el ángulo de fase del voltaje del generador de aproximación.", "La relación en el ángulo de una sola fase entre el generador de aproximación y el sistema de funcionamiento."],
+        "correcta": "La relación en el ángulo de una sola fase entre el generador de aproximación y el sistema de funcionamiento."
+    },
+    {
+        "pregunta": "(Pag281)Cuál de las afirmaciones es incorrecta:",
+        "respuestas": ["La potencia total suministrada ha de ser igual a la cantidad consumida por la carga.", "La frecuencia del sistema y la tensión en terminales puede ser variable", "La potencia total suministrada ha ser mayor a la cantidad consumida por la carga."],
+        "correcta": "La potencia total suministrada ha ser mayor a la cantidad consumida por la carga."
+    },
+    {
+        "pregunta": "(Pag282)Para ajustar la repartición de potencia real entre generadores sin variar la frecuencia del sistema.",
+        "respuestas": ["Se varían en el mismo sentido los puntos de ambos generadores a la vez.", "Se incrementan los puntos de ajuste del Gobernador del generador que se quiere aumentar su carga, mientras que se disminuyen los puntos de ajuste del generador que ha de disminuir su carga.", "Se disminuyen los puntos de ajuste del Gobernador del generador que se quiere aumentar su carga, mientras que se incrementan los puntos de ajuste del generador que ha de disminuir su carga."],
+        "correcta": "Se incrementan los puntos de ajuste del Gobernador del generador que se quiere aumentar su carga, mientras que se disminuyen los puntos de ajuste del generador que ha de disminuir su carga."
+    },
+    {
+        "pregunta": "(Pag281)Para ajustar la frecuencia del sistema sin variar la repartición de potencia real:",
+        "respuestas": ["Se varían en el mismo sentido los puntos de ambos generadores a la vez.", "Se incrementan los puntos de ajuste del Gobernador del generador que se quiere aumentar su carga, mientras que se disminuyen los puntos de ajuste del generador que ha de disminuir su carga.", "Se disminuyen los puntos de ajuste del Gobernador del generador que se quiere aumentar su carga, mientras que se incrementan los puntos de ajuste del generador que ha de disminuir su carga."],
+        "correcta": "Se varían en el mismo sentido los puntos de ambos generadores a la vez."
+    },
+    {
+        "pregunta": "(Pag283)Para ajustar la tensión sin variar el reparto de carga reactiva entre los generadores:",
+        "respuestas": ["Se aumenta la corriente de campo de uno mientras disminuye la del otro. La máquina cuya corriente aumentó tomará más carga reactiva.", "Se aumenta la corriente de campo de uno mientras se disminuye la de otro. La máquina cuya corriente aumentó tomará más carga reactiva.", "Se varían en el mismo sentido las corrientes de campo de ambos"],
+        "correcta": "Se varían en el mismo sentido las corrientes de campo de ambos"
+    },
+    {
+        "pregunta": "(Pag283)Para ajustar la distribución de potencia reactiva entre generadores sin cambiar la tenión:",
+        "respuestas": ["Se aumenta la corriente de campo de uno mientras disminuye la del otro.", "Se aumenta la corriente de campo de uno mientras se disminuye la de otro. La máquina cuya corriente aumentó tomará más carga reactiva.", "Se varían en el mismo sentido las corrientes de campo de ambos"],
+        "correcta": "Se aumenta la corriente de campo de uno mientras se disminuye la de otro. La máquina cuya corriente aumentó tomará más carga reactiva."
+    },
+    {
+        "pregunta": "(Pag286)Los IA de protección del generador deben elegirse con una corriente regulada superior:",
+        "respuestas": ["Al poder asignado de corte último", "Al poder asignado de servicio", "A la corriente asignada del generador"],
+        "correcta": "A la corriente asignada del generador"
+    },
+    {
+        "pregunta": "(Pag290)¿Cuál es el mínimo factor de potencia de la instalación eléctrica del buque para 10V31DF?",
+        "respuestas": ["0.8", "1", "0.7"],
+        "correcta": "0.8"
+    },
+    {
+        "pregunta": "(Pag290)¿Qué potencia activa mínima puede entregar el Genset 10V31DF de forma estable?",
+        "respuestas": ["550", "5280", "6600"],
+        "correcta": "5280"
+    },
+    {
+        "pregunta": "(Pag253)El alternador del Genset 10V31DF para frecuencia 60 Hz: ¿Tiene?",
+        "respuestas": ["4 pares de polos", "6 pares de polos", "10 polos"],
+        "correcta": "10 polos"
+    },
+    {
+        "pregunta": "(Pag290)Determinar el MCR de motor 10V31DF para una demanda eléctrica 5049 kW con un FP de la instalación de 0.9 y una frecuencia 50 Hz",
+        "respuestas": ["88.2%", "85%", "91.8%"],
+        "correcta": "85%"
+    },
+    {
+        "pregunta": "(Pag387)El estator está constituido por tres devanados fijos:",
+        "respuestas": ["Colocados esléctricamente a 120º entre sí que alimentados por sistema trifásico producen un campo magnético giratorio de amplitud variable en el entrehierro del motor.", "Colocados fisicamente cada 120º entre sí que alimentados por sistema trifásico producen un campo giratorio de amplitud variable en el entrehierro del motor.", "Colocados eléctricamente a 120º entre sí que alimentados por sistema trifásico producen un campo magnético de amplitud constante en el entrehierro del motor."],
+        "correcta": "Colocados eléctricamente a 120º entre sí que alimentados por sistema trifásico producen un campo magnético de amplitud constante en el entrehierro del motor."
+    },
+    {
+        "pregunta": "(Pag400/401)La inclinación de la barra del rotor",
+        "respuestas": ["Disminuye la fuerza axial del eje y minimiza el tamaño de los cojinetes", "Minimiza las pérdidas aumentando la eficiencia eléctrica", "Minimiza los armónicos de la intensidad produciendo menos ruido, vibración y pérdida de par"],
+        "correcta": "Minimiza los armónicos de la intensidad produciendo menos ruido, vibración y pérdida de par"
+    },
+    {
+        "pregunta": "(Pag403)Un motor asíncrono de 2 polos:",
+        "respuestas": ["Su velocidad máxima es de 1500 rpm", "Su velocidad debe ser menos que 1500 rpm.", "Su velocidad no superará la velocidad de sincronismo"],
+        "correcta": "Su velocidad no superará la velocidad de sincronismo"
+    },
+    {
+        "pregunta": "(Pag403)La velocidad de sincronismo es la velocidad del campo magnético giratorio:",
+        "respuestas": ["Que marca la velocidad en vacío.", "Que depende de la disposición y características constructivas de los devanados y de la frecuencia de la tensión aplicada y que marca la velocidad en vacío.", "Que nunca puede alcanzar el motor en su funcionamiento normal."],
+        "correcta": "Que nunca puede alcanzar el motor en su funcionamiento normal."
+    },
+    {
+        "pregunta": "(Pag405)El arranque y comportamiento operacional de un motor trifásico asíncrono, viene condicionado por:",
+        "respuestas": ["La intensidad y el par", "Por la gran resistencia del rotor o jaula de ardilla", "Por los armónicos de la instalación eléctrica"],
+        "correcta": "La intensidad y el par"
+    },
+    {
+        "pregunta": "(Pag414/448)El deslizamiento marca la pérdida de velocidad",
+        "respuestas": ["Siendo máximo cuando s=1", "Siendo máximo cuando s=0", "Que oscila entre 20 y 30%"],
+        "correcta": "Siendo máximo cuando s=1"
+    },
+    {
+        "pregunta": "(Pag414)En el caso de rotor bloqueado:",
+        "respuestas": ["El deslizamiento es s=1 y la potencia se convierte en disipación de calor.", "El deslizamiento es s=0 y la potencia absorbida se convierte en disipación de calor.", "El peligro térmico se incrementa debido a que cierta parte de la energía absorbida se convierte en calor."],
+        "correcta": "El deslizamiento es s=1 y la potencia se convierte en disipación de calor."
+    },
+    {
+        "pregunta": "(Pag447)A temperaturas ambientales superiores a los 45ºC, ¿El motor podría trabajar a su potencia nominal sin sufrir deterioro?",
+        "respuestas": ["Si, siempre que se considere la temperatura de los devanados del estator no supera el calentamiento máximo.", "No, si los dispositivos de protección térmica están ajustados a la intensidad nominal.", "Si, si los dispositivos de protección térmica están ajustados por encima de la intensidad nominal."],
+        "correcta": "No, si los dispositivos de protección térmica están ajustados a la intensidad nominal."
+    },
+    {
+        "pregunta": "(Pag458)Como regla general para un motor, la potencia reactiva de corrección debe ser:",
+        "respuestas": ["La que permita alcanzar un factor de potencia en anticipo", "No superior al 90% de la potencia reactiva absorbida en vacío", "Un factor de potencia 0.95"],
+        "correcta": "No superior al 90% de la potencia reactiva absorbida en vacío"
+    },
+    {
+        "pregunta": "(Pag459)La regulación de la protección contra sobrecarga de la batería de condensadores debe ser:",
+        "respuestas": ["1.5 la corriente nominal de este componente", "1.3 la intensidad nominal de este componente", "1.5 la corriente nominal del motor"],
+        "correcta": "1.5 la corriente nominal de este componente"
+    },
+    {
+        "pregunta": "(Pag477)El arranque DOL:",
+        "respuestas": ["Un método de arranque consiste en utilizar arrancadores estáticos electrónicos o arrancadores suaves lo que permite una alimentación muy gradual del motor con el fin de obtener un arranque lineal.", "Es un sistema de arranque con tensión reducida mediante un autotransformador con toma fija o con uno más costoso de varias tomas, o incluso con tensión variable con continuidad.", "Consiste en la conexión directa a la red de alimentación y, por lo tanto, el arranque tiene lugar a plena tensión y con frecuencia constante."],
+        "correcta": "Consiste en la conexión directa a la red de alimentación y, por lo tanto, el arranque tiene lugar a plena tensión y con frecuencia constante."
+    },
+    {
+        "pregunta": "(Pag501/502)La ecuación, en situación real (existe R y cos𝜑 bajo) y para el caso más desfavorable, se tiene:",
+        "respuestas": ["Dos componentes: Una periódica de pulsación (simétrica) y otra unidireccional con curva exponencial", "Dos componentes: Una senoidal de pulsación (simétrica) y otra unidireccional de valor raíz de dos por el valor eficaz de la componente senoidal", "Dos componentes: Una senoidal de pulsación (simétrica) y otra unidireccional con recta."],
+        "correcta": "Dos componentes: Una senoidal de pulsación (simétrica) y otra unidireccional de valor raíz de dos por el valor eficaz de la componente senoidal"
+    },
+    {
+        "pregunta": "(Pag501)El cortocircuito asimétrico",
+        "respuestas": ["Su valor eficaz y su valor cresta son distintos del cortocircuito simétrico", "Su valor eficaz es similar al cortocircuito simétrico pero su valor de cresta es distinto", "Su valor eficaz y su valor de cresta son distintos del cortocircuito simétrico si el cos𝜑𝜑 es bajo"],
+        "correcta": "Su valor eficaz es similar al cortocircuito simétrico pero su valor de cresta es distinto"
+    },
+    {
+        "pregunta": "(Pag501)Selecciona la afirmación correcta:",
+        "respuestas": ["Si el cortocircuito se produce cuando la tensión pasa por un máximo se da una corriente de cortocircuito simétrco", "El cortocircuito asimétrico se da cuando no hay paso por cero de la corriente", "El cortocircuito simétrico solo ocurre cuando el sistema está en vacío"],
+        "correcta": "Si el cortocircuito se produce cuando la tensión pasa por un máximo se da una corriente de cortocircuito simétrco"
+    },
+    {
+        "pregunta": "(Pag502)Las prestaciones de un interruptor automático en condiciones de cortocircuito,se definen sobre toto mediante los parametros siguientes:",
+        "respuestas": ["Poder de corte (Icu) y Poder de cierre (Icm)", "Tensión nominal y corriente de fuga a tierra", "Tiempo de disparo y corriente térmica nominal"],
+        "correcta": "Poder de corte (Icu) y Poder de cierre (Icm)"
+    },
+    {
+        "pregunta": "(Pag502)Las prestaciones de un IA en condiciones de cortocircuito se definen mediante dos parámetros:",
+        "respuestas": ["Icu que se define en referencia al valor eficaz de la componente simétrica de la corriente de cortocircuito y la Icm en referencia al valor de pico máximo de la posible corriente de cortocircuito.", "Ics que se define en referencia al valor eficaz de la componente simétrica de la corriente de cortocircuito y la Icm en referencia al valor de pico máximo de la posible corriente de cortocircuito", "Icu que se define en referencia al valor eficaz de la componente simétrica de la corriente de cortocircuito e Ics en referencia al valor de pico máximo."],
+        "correcta": "Icu que se define en referencia al valor eficaz de la componente simétrica de la corriente de cortocircuito y la Icm en referencia al valor de pico máximo de la posible corriente de cortocircuito."
+    },
+    {
+        "pregunta": "(Pag522)Queremos realizar un arranque estrella-triángulo con el motor indicado.",
+        "respuestas": ["La tensión de la línea tiene que ser de 690V AC", "La tensión de línea tiene que ser 400 V AC", "La tensión de fase tiene que ser 400 V AC."],
+        "correcta": "La tensión de línea tiene que ser 400 V AC"
+    },
+    {
+        "pregunta": "(Pag534)En el caso de rotor bloqueado, el motor estaría protegido empleando:",
+        "respuestas": ["Un relé térmico electrónico", "Sondas PTC", "XXX"],
+        "correcta": "Un relé térmico electrónico"
+    },
+    {
+        "pregunta": "(Pag575)Para estrella-triángulo, ¿cuál de las siguientes afirmaciones es correcta?",
+        "respuestas": ["Solo se puede utilizar para motores dotados de una placa con 6 bornes y con doble tensión de alimentación", "Resulta idóneo con cargas de par alto o creciente como bombas centrífugas y ventiladores", "Un tiempo excesivamente corto de paso de la estrella al triángulo provoca la deceleración del motor con los siguientes picos de corriente."],
+        "correcta": "Solo se puede utilizar para motores dotados de una placa con 6 bornes y con doble tensión de alimentación"
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C1)¿Qué potencia total puede entregar el generador 16V31DF de forma estable a 60Hz manteniendo un fp del generador de 0,8?",
+        "respuestas": ["8140 kW", "10175 KVA", "10,4 MVA"],
+        "correcta": "10175 KVA"
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C1)El alternador del Genset 16V31 DF para frecuencias de 60Hz ¿Tiene?",
+        "respuestas": ["4 pares de polos", "6 pares de polos", "10 polos"],
+        "correcta": "10 polos"
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C1)Determina el régimen de funcionamiento del Genset 16V31DF para una demanda eléctrica de 6992 kW, FP de la instalación de 0,92 y una frecuencia de 60 Hz.",
+        "respuestas": ["74,7%", "82,4%", "85,5%"],
+        "correcta": "74,7%"
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C3)Si se disminuyen las cargas no reactivas, la tensión en bornas del alternador:",
+        "respuestas": ["Decrecerá ligeramente", "Se podrá incrementar ligeramente", "Decrecerá significativamente"],
+        "correcta": "Se podrá incrementar ligeramente"
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C3)Si se disminuyen las cargas con potencia reactiva inductiva, la tensión en bornas del alternador:",
+        "respuestas": ["Decrecerá ligeramente", "Decrecerá significativamente", "Se incrementará significativamente"],
+        "correcta": "Se incrementará significativamente"
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C4)La excitación PMG se fundamenta:",
+        "respuestas": ["En la alimentación del devanado inductor por medio de un puente rectificador controlado a base de tiristores u otro tipo de componentes electrónicos de potencia.", "En un pequeño generador de imanes permanentes que suministran un campo de excitación constante independientemente de la carga del alternador.", "En un arrollamiento auxiliar, ubicado en el estator principal, que permite que el suministro del alternador sea independiente de cualquier distorsión de voltaje debido a la carga."],
+        "correcta": "En un pequeño generador de imanes permanentes que suministran un campo de excitación constante independientemente de la carga del alternador."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C5)El parámetro \"Icw\" (Intensidad asignada de corta duración admisible), define:",
+        "respuestas": ["La corriente de cortocircuito de pico que debe poder cortar el interruptor automático.", "El valor eficaz del componente de corriente alterna que puede soportar el interruptor automático sin daños durante un tiempo determinado.", "El valor eficaz de la componente simétrica de la corriente de cortocircuito que puede cortar el interruptor automático."],
+        "correcta": "El valor eficaz de la componente simétrica de la corriente de cortocircuito que puede cortar el interruptor automático."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C5)¿Qué dispositivos de los mencionados a continuación se utilizan para proteger contra cortocircuitos?",
+        "respuestas": ["Fusibles tipo a", "Fusibles tipo g", "La a) y la b) son correctas."],
+        "correcta": "La a) y la b) son correctas."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C6)En un motor grado IP-54, la primera cifra característica representa:",
+        "respuestas": ["El motor tiene grado de protección frente a la", "El motor tiene grado de protección frente a la entrada de polvo.", "El motor puede operar en atmósferas explosivas"],
+        "correcta": "El motor tiene grado de protección frente a la entrada de polvo."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C6)En una batería de condensadores para compensación de energía reactiva, se verifica lo siguiente:",
+        "respuestas": ["La conexión en triángulo permite la utilización de una batería de condensadores de menor capacidad que la conexión estrella, para obtener la misma compensación.", "La conexión en estrella permite la utilización de una batería de condensadores de menor capacidad que la conexión triángulo, para obtener la misma compensación.", "La capacidad requerida de la batería de condensadores es independiente de que esta se conecte en estrella o triángulo, siendo en ambos casos del mismo valor."],
+        "correcta": "La conexión en triángulo permite la utilización de una batería de condensadores de menor capacidad que la conexión estrella, para obtener la misma compensación."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C6)Las sobretensiones transitorias y los picos de tensión en los terminales de salida de los variadores de frecuencia son causados principalmente por:",
+        "respuestas": ["Los armónicos en la línea de alimentación.", "Las emisiones de alta frecuencia de la etapa inversora.", "La variación rápida de la tensión en nanosegundos."],
+        "correcta": "La variación rápida de la tensión en nanosegundos."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C6)El parámetro \"THD\" de una señal proporciona, en tanto por ciento:",
+        "respuestas": ["La inmunidad frente a emisiones RFI producidas por otros equipos.", "La inmunidad a campos de alta frecuencia producidos en un variador de potencia.", "La distorsión en la forma de onda de tensión."],
+        "correcta": "La distorsión en la forma de onda de tensión."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C7)El \"frame\" de un motor se encuentra codificado por:",
+        "respuestas": ["El modo de fijación y posición.", "La altura del eje y la longitud de los taladros.", "El material empleado para la carcasa del motor."],
+        "correcta": "La altura del eje y la longitud de los taladros."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C7)Dada la placa de características de un motor asíncrono, indicar cuál de las siguientes afirmaciones es correcta:",
+        "respuestas": ["Su rendimiento será un 20% mayor si opera en una red de 60 Hz que si lo hace en una red de 50 Hz.", "Su rendimiento será igual si opera en una red de 50 Hz que si lo hace en una red de 60 Hz.", "Su rendimiento será un 2.5% mayor si opera en una red de 60 Hz que si lo hace en una red de 50 Hz."],
+        "correcta": "Su rendimiento será un 2.5% mayor si opera en una red de 60 Hz que si lo hace en una red de 50 Hz."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C7)El calentamiento máximo en un motor eléctrico se define como:",
+        "respuestas": ["La máxima diferencia entre la temperatura de los devanados a motor \"parado\" y a motor \"en marcha\" en el ambiente donde está situado.", "Como temperatura límite alcanzable en función de la \"clase\" de aislamiento que recubre.", "Como temperatura límite del motor para funcionar a una temperatura ambiente máxima de 45ºC y altitud máxima de 1000 m por encima del nivel del mar."],
+        "correcta": "La máxima diferencia entre la temperatura de los devanados a motor \"parado\" y a motor \"en marcha\" en el ambiente donde está situado."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C7)¿Cuál de las siguientes afirmaciones sobre la corriente de magnetización de un motor asíncrono es correcta?",
+        "respuestas": ["Es proporcional a la carga del motor.", "Crece rápidamente durante el arranque del motor hasta alcanzar un valor de aproximadamente 9-10 veces la intensidad nominal, para después disminuir.", "Es constante e independiente de la carga."],
+        "correcta": "Es constante e independiente de la carga."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C8)¿Cuál es el sistema de arranque que permite obtener el mayor par en el arranque?",
+        "respuestas": ["Directo.", "Estrella-triángulo.", "Convertidor de frecuencia."],
+        "correcta": "Directo."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C8)¿Cuál es el sistema de arranque que permite alto par a baja corriente?",
+        "respuestas": ["Directo.", "Arrancador suave.", "Convertidor de frecuencia."],
+        "correcta": "Convertidor de frecuencia."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C8)La característica \"pico de par y corriente en cambio\" corresponde al sistema de arranque:",
+        "respuestas": ["Directo.", "Estrella-triángulo.", "Arrancador suave."],
+        "correcta": "Estrella-triángulo."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C8)Los arrancadores estáticos se basan:",
+        "respuestas": ["En la disminución del valor eficaz de la tensión que alimenta el motor, pero sin disminuir su amplitud.", "En el control de la relación tensión-frecuencia que alimentan al motor para permitir el arranque suave con aceleración programable.", "En el control de la amplitud de la onda de tensión de alimentación para contrarrestar la curva del par y la variación de velocidad."],
+        "correcta": "En la disminución del valor eficaz de la tensión que alimenta el motor, pero sin disminuir su amplitud."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C10B)En un sistema trifásico en estrella con cargas es correcto afirmar:",
+        "respuestas": ["La corriente por el neutro alcanzará un valor superior a cero.", "La corriente por el neutro tendrá un valor igual a cero.", "La corriente por el neutro no depende de que las cargas sean equilibradas o no, teniendo un valor superior a cero en todo caso."],
+        "correcta": "La corriente por el neutro tendrá un valor igual a cero."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C10B)La condición 2 para sobrecargas para un IA de un cuadro principal de un buque prescribe (industrial):",
+        "respuestas": ["Que la corriente que asegura la actuación en un tiempo largo sea menor o igual que 1,3 In.", "Que la corriente que asegura la actuación en un tiempo corto sea menor o igual que 1,3 In.", "Que la corriente que asegura la actuación en un tiempo corto sea menor o igual que 1,45 In."],
+        "correcta": "Que la corriente que asegura la actuación en un tiempo largo sea menor o igual que 1,3 In."
+    },
+    {
+        "pregunta": "(Examen SEEB Ene26 - C10B)Condición 2 del CC -> El tiempo de corte de toda corriente que resulte de un cortocircuito, que se produzca en un punto cualquiera del circuito, no debe ser:",
+        "respuestas": ["Inferior al tiempo que los conductores tardan en alcanzar su temperatura máxima admisible.", "Superior al tiempo que los conductores tardan en alcanzar su temperatura máxima admisible.", "Superior a cinco segundos."],
+        "correcta": "Superior al tiempo que los conductores tardan en alcanzar su temperatura máxima admisible."
+    }
+];
+
+// LÓGICA DEL TEST (REPLICANDO halla_test y preguntar)
+let preguntasActuales = [];
+let falladas = [];
+let indiceActual = 0;
+let aciertos = 0;
+let errores = 0;
+let modoRepeticion = false;
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function iniciarTest() {
+    preguntasActuales = [...preguntas];
+    shuffle(preguntasActuales);
+    indiceActual = 0;
+    aciertos = 0;
+    errores = 0;
+    falladas = [];
+    modoRepeticion = false;
+    mostrarPregunta();
+}
+
+function mostrarPregunta() {
+    const q = preguntasActuales[indiceActual];
+    const feedbackEl = document.getElementById('feedback');
+    const nextBtn = document.getElementById('btn-next');
+    
+    feedbackEl.style.display = 'none';
+    nextBtn.style.display = 'none';
+    
+    document.getElementById('texto-pregunta').innerText = q.pregunta;
+    
+    // Gestión de imagen (fiel a mostrar_imagen)
+    const imgDiv = document.getElementById('imagen-pregunta');
+    if (q.imagen) {
+        imgDiv.style.display = 'block';
+        imgDiv.innerHTML = `<img src="file://${q.imagen}" alt="Imagen de pregunta local (Ver nota en respuesta)">`;
+    } else {
+        imgDiv.style.display = 'none';
+    }
+
+    // Mezclar respuestas (fiel a preguntar)
+    const opsContainer = document.getElementById('opciones-container');
+    opsContainer.innerHTML = '';
+    
+    let opcionesParaMezclar = [...q.respuestas];
+    shuffle(opcionesParaMezclar);
+    
+    const letras = ['a', 'b', 'c'];
+    opcionesParaMezclar.forEach((texto, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'opcion';
+        btn.innerText = `${letras[i]}) ${texto}`;
+        btn.onclick = () => evaluar(texto, q.correcta, btn);
+        opsContainer.appendChild(btn);
+    });
+}
+
+function evaluar(seleccionada, correcta, btnSeleccionado) {
+    const feedbackEl = document.getElementById('feedback');
+    const nextBtn = document.getElementById('btn-next');
+    const botones = document.querySelectorAll('.opcion');
+    
+    botones.forEach(b => b.disabled = true);
+    
+    if (seleccionada === correcta) {
+        aciertos++;
+        feedbackEl.innerText = "✅ ¡Correcto!";
+        feedbackEl.className = "feedback success";
+    } else {
+        errores++;
+        if (!modoRepeticion) falladas.push(preguntasActuales[indiceActual]);
+        feedbackEl.innerText = `❌ Incorrecto. La respuesta correcta era: ${correcta}`;
+        feedbackEl.className = "feedback error";
+    }
+    
+    feedbackEl.style.display = 'block';
+    nextBtn.style.display = 'block';
+}
+
+document.getElementById('btn-next').onclick = () => {
+    indiceActual++;
+    if (indiceActual < preguntasActuales.length) {
+        mostrarPregunta();
+    } else {
+        finalizarRonda();
+    }
+};
+
+function finalizarRonda() {
+    const container = document.getElementById('pregunta-container');
+    const results = document.getElementById('final-results');
+    
+    container.style.display = 'none';
+    results.style.display = 'block';
+    
+    results.innerHTML = `
+        <h3>📊 RESULTADOS FINALES:</h3>
+        <p>✅ Aciertos: ${aciertos}</p>
+        <p>❌ Errores: ${errores}</p>
+    `;
+
+    if (falladas.length > 0 && !modoRepeticion) {
+        results.innerHTML += `<button id="btn-repeat" style="padding:10px; cursor:pointer">🔁 REPITIENDO PREGUNTAS FALLADAS</button>`;
+        setTimeout(() => {
+            document.getElementById('btn-repeat').onclick = () => {
+                preguntasActuales = [...falladas];
+                indiceActual = 0;
+                modoRepeticion = true;
+                container.style.display = 'block';
+                results.style.display = 'none';
+                mostrarPregunta();
+            };
+        }, 100);
+    } else {
+        results.innerHTML += `<br><button onclick="location.reload()" style="padding:10px; cursor:pointer">Reiniciar Test Completo</button>`;
+    }
+}
+
+iniciarTest();
+</script>
+
+</body>
+</html>
